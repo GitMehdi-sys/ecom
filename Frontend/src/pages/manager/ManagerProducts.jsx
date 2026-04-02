@@ -13,7 +13,7 @@ const EMPTY = {
   imageUrl: '', images: [], videoUrl: '',
   description: '', descriptionIt: '', stock: 100, discountPercentage: 0, warrantyMonths: 0, featured: false,
   topPick: false, latestArrival: false,
-  colors: [], suggestedProducts: []
+  colors: [], suggestedProducts: [], specs: []
 }
 
 const inputCls = "w-full px-4 py-3 rounded-xl text-[#1b1c1c] text-[13px] placeholder-slate-300 focus:outline-none transition-all border border-[#ebebeb] focus:border-[#67c728] bg-[#fafbf9] focus:bg-white"
@@ -525,7 +525,13 @@ export default function ManagerProducts() {
   }
 
   const handleEdit = async (p) => {
-    setForm({ ...p, specs: p.specs || [], suggestedProducts: p.suggestedProducts || [] })
+    setForm({ 
+      ...p, 
+      specs: p.specs || [], 
+      suggestedProducts: p.suggestedProducts || [],
+      images: p.images || [],
+      colors: p.colors || []
+    })
     setEditing(p._id); setUploadError(''); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
