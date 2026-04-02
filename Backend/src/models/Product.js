@@ -41,6 +41,7 @@ const productSchema = new mongoose.Schema({
       valueIt: String
     }
   ],
+  suggestedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
 }, {
   timestamps: true,
 });

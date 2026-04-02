@@ -322,4 +322,71 @@ router.delete('/:id', auth, manager, async (req, res) => {
   }
 });
 
+// ─── GET SUGGESTED PRODUCTS (Manager) ─────────────────
+router.get('/:id/suggested', auth, manager, async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id).populate('suggestedProducts');
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found.' });
+    }
+    res.json({ suggestedProducts: product.suggestedProducts });
+  } catch (error) {
+    console.error('Get suggested products error:', error);
+    res.status(500).json({ message: 'Server error fetching suggested products.' });
+  }
+});
+
+// ─── ADD SUGGESTED PRODUCTS (Manager) ─────────────────
+router.post('/:id/suggested', auth, manager, async (req, res) => {
+  try {
+    const { productIds } = req.body;
+    if (!Array.isArray(productIds)) {
+      return res.status(400).json({ message: 'productIds must be an array.' });
+    }
+
+    // Validate that all productIds exist and are not the same as the current product
+    const products = await Product.find({ _id: { $in: productIds } });
+    if (products.length !== productIds.length) {
+      return res.status(400).json({ message: 'One or more suggested products not found.' });
+    }
+
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found.' });
+    }
+
+    // Add unique productIds, avoiding duplicates and self-reference
+    const uniqueIds = [...new Set(productIds.filter(id => id !== req.params.id && !product.suggestedProducts.includes(id)))];
+    product.suggestedProducts.push(...uniqueIds);
+    await product.save();
+
+    const updatedProduct = await Product.findById(req.params.id).populate('suggestedProducts');
+    cache.clear();
+    res.json({ product: updatedProduct, message: 'Suggested products added successfully.' });
+  } catch (error) {
+    console.error('Add suggested products error:', error);
+    res.status(500).json({ message: 'Server error adding suggested products.' });
+  }
+});
+
+// ─── REMOVE SUGGESTED PRODUCT (Manager) ──────────────
+router.delete('/:id/suggested/:suggestedId', auth, manager, async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found.' });
+    }
+
+    product.suggestedProducts = product.suggestedProducts.filter(id => id.toString() !== req.params.suggestedId);
+    await product.save();
+
+    const updatedProduct = await Product.findById(req.params.id).populate('suggestedProducts');
+    cache.clear();
+    res.json({ product: updatedProduct, message: 'Suggested product removed successfully.' });
+  } catch (error) {
+    console.error('Remove suggested product error:', error);
+    res.status(500).json({ message: 'Server error removing suggested product.' });
+  }
+});
+
 export default router;

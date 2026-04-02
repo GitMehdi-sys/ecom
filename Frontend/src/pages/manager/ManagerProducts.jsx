@@ -13,7 +13,7 @@ const EMPTY = {
   imageUrl: '', images: [], videoUrl: '',
   description: '', descriptionIt: '', stock: 100, discountPercentage: 0, warrantyMonths: 0, featured: false,
   topPick: false, latestArrival: false,
-  colors: []
+  colors: [], suggestedProducts: []
 }
 
 const inputCls = "w-full px-4 py-3 rounded-xl text-[#1b1c1c] text-[13px] placeholder-slate-300 focus:outline-none transition-all border border-[#ebebeb] focus:border-[#67c728] bg-[#fafbf9] focus:bg-white"
@@ -347,6 +347,45 @@ const ProductForm = ({
           </div>
         </FormSection>
 
+        <FormSection title={lang === 'it' ? 'Prodotti Suggeriti' : 'Suggested Products'} icon="recommend">
+          <div className="space-y-4">
+            <p className="text-[10px] text-slate-500">
+              {lang === 'it' 
+                ? 'Seleziona prodotti correlati da mostrare come suggerimenti per questo prodotto.' 
+                : 'Select related products to show as suggestions for this product.'}
+            </p>
+            {editing && (
+              <button
+                type="button"
+                onClick={openSuggestedModal}
+                className="px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all"
+                style={{ background: SPRING, color: 'white' }}
+              >
+                {lang === 'it' ? 'Gestisci Suggeriti' : 'Manage Suggestions'}
+              </button>
+            )}
+            {form.suggestedProducts.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {form.suggestedProducts.map(id => {
+                  const product = availableProducts.find(p => p._id === id)
+                  return product ? (
+                    <div key={id} className="flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs">
+                      <span>{product.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeSuggestedProduct(id)}
+                        className="text-slate-500 hover:text-red-500"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : null
+                })}
+              </div>
+            )}
+          </div>
+        </FormSection>
+
         {uploadError && (
           <div className="p-4 rounded-xl bg-red-50 text-red-600 text-xs font-medium border border-red-100">{uploadError}</div>
         )}
@@ -378,6 +417,8 @@ export default function ManagerProducts() {
   const [uploading, setUploading] = useState(false)
   const [uploadingIdx, setUploadingIdx] = useState(null)
   const [uploadError, setUploadError] = useState('')
+  const [availableProducts, setAvailableProducts] = useState([])
+  const [showSuggestedModal, setShowSuggestedModal] = useState(false)
   const mainFileRef = useRef()
   const galleryFileRef = useRef()
   const videoFileRef = useRef()
@@ -483,8 +524,8 @@ export default function ManagerProducts() {
     } finally { setLoading(false) }
   }
 
-  const handleEdit = (p) => {
-    setForm({ ...p, specs: p.specs || [] })
+  const handleEdit = async (p) => {
+    setForm({ ...p, specs: p.specs || [], suggestedProducts: p.suggestedProducts || [] })
     setEditing(p._id); setUploadError(''); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -493,6 +534,44 @@ export default function ManagerProducts() {
     try { await secureFetch(`/api/products/${showDeleteConfirm._id}`, { method: 'DELETE', headers }); fetchProducts(); fetchCategories() }
     catch { /* silent */ }
     finally { setShowDeleteConfirm(null) }
+  }
+
+  const fetchAvailableProducts = async () => {
+    try {
+      const res = await fetch('/api/products/admin/all', { headers: { Authorization: `Bearer ${token}` } })
+      const data = await res.json()
+      setAvailableProducts(data.products || [])
+    } catch { /* silent */ }
+  }
+
+  const openSuggestedModal = () => {
+    fetchAvailableProducts()
+    setShowSuggestedModal(true)
+  }
+
+  const addSuggestedProduct = (productId) => {
+    if (!form.suggestedProducts.includes(productId)) {
+      setForm({ ...form, suggestedProducts: [...form.suggestedProducts, productId] })
+    }
+  }
+
+  const removeSuggestedProduct = (productId) => {
+    setForm({ ...form, suggestedProducts: form.suggestedProducts.filter(id => id !== productId) })
+  }
+
+  const saveSuggestedProducts = async () => {
+    if (!editing) return
+    try {
+      await secureFetch(`/api/products/${editing}/suggested`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ productIds: form.suggestedProducts })
+      })
+      setShowSuggestedModal(false)
+      fetchProducts()
+    } catch (err) {
+      setUploadError(err.message || 'Failed to save suggested products')
+    }
   }
 
   return (
@@ -723,6 +802,77 @@ export default function ManagerProducts() {
         title={lang === 'it' ? 'Elimina Prodotto' : 'Delete Product'}
         message={lang === 'it' ? 'Sei sicuro di voler eliminare questo prodotto?' : 'Are you sure you want to delete this product?'}
       />
+
+      {/* Suggested Products Modal */}
+      {showSuggestedModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden shadow-xl">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-800">
+                {lang === 'it' ? 'Gestisci Prodotti Suggeriti' : 'Manage Suggested Products'}
+              </h3>
+              <button
+                onClick={() => setShowSuggestedModal(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 transition-colors"
+              >
+                <span className="material-symbols-outlined text-slate-400">close</span>
+              </button>
+            </div>
+            
+            <div className="p-6 max-h-96 overflow-y-auto">
+              <div className="space-y-3">
+                {availableProducts
+                  .filter(p => p._id !== editing)
+                  .map(product => {
+                    const isSelected = form.suggestedProducts.includes(product._id)
+                    return (
+                      <div
+                        key={product._id}
+                        className={`flex items-center gap-4 p-3 rounded-xl border transition-all cursor-pointer ${
+                          isSelected 
+                            ? 'border-green-200 bg-green-50' 
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                        onClick={() => isSelected ? removeSuggestedProduct(product._id) : addSuggestedProduct(product._id)}
+                      >
+                        <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                          <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-slate-800 truncate">
+                            {lang === 'it' ? product.nameIt : product.name}
+                          </p>
+                          <p className="text-sm text-slate-500">{product.category}</p>
+                        </div>
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                          isSelected ? 'bg-green-500 text-white' : 'border-2 border-slate-300'
+                        }`}>
+                          {isSelected && <span className="material-symbols-outlined text-sm">check</span>}
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
+            </div>
+            
+            <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+              <button
+                onClick={() => setShowSuggestedModal(false)}
+                className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                {lang === 'it' ? 'Annulla' : 'Cancel'}
+              </button>
+              <button
+                onClick={saveSuggestedProducts}
+                className="px-6 py-2 rounded-lg text-white font-medium"
+                style={{ background: SPRING }}
+              >
+                {lang === 'it' ? 'Salva' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </ManagerLayout>
   )
 }
