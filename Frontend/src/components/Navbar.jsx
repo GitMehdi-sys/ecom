@@ -33,7 +33,7 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/products').then(r => r.json()).then(d => setAllProducts(d.products || [])).catch(() => {})
+    fetch(`${import.meta.env.VITE_API_URL || '/api'}/products`).then(r => r.json()).then(d => setAllProducts(d.products || [])).catch(() => {})
   }, [])
 
   useEffect(() => {

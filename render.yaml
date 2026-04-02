@@ -18,8 +18,8 @@ services:
         value: "$STRIPE_SECRET_KEY"
       - key: EMAIL_USER
         value: "$EMAIL_USER"
-      - key: EMAIL_PASS
-        value: "$EMAIL_PASS"
+      - key: FRONTEND_URL
+        value: "https://brotech-frontend.onrender.com"
 
   - type: web
     name: brotech-frontend

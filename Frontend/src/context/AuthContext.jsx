@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 
-const API = '/api'
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
 const AuthContext = createContext()
 
@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
     try {
-      const res = await fetch(`${API}/auth/me`, {
+      const res = await fetch(`${API_BASE}/auth/me`, {
         headers: { Authorization: `Bearer ${currentToken}` },
         signal: controller.signal,
       })
@@ -52,7 +52,7 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     let res
     try {
-      res = await secureFetch(`${API}/auth/login`, {
+      res = await secureFetch(`${API_BASE}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -83,7 +83,7 @@ export function AuthProvider({ children }) {
   const register = async (name, email, password) => {
     let res
     try {
-      res = await secureFetch(`${API}/auth/register`, {
+      res = await secureFetch(`${API_BASE}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
@@ -131,4 +131,4 @@ export function AuthProvider({ children }) {
 }
 
 export const useAuth = () => useContext(AuthContext)
-export { secureFetch }
+export { secureFetch, API_BASE }

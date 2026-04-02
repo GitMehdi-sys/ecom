@@ -64,7 +64,7 @@ export default function Products() {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 8000)
     setLoading(true)
-    fetch('/api/products', { signal: controller.signal })
+    fetch(`${import.meta.env.VITE_API_URL || '/api'}/products`, { signal: controller.signal })
       .then(r => r.json())
       .then(d => { setProducts(d.products || []); setLoading(false) })
       .catch(() => setLoading(false))

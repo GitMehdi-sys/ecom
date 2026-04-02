@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useAuth, secureFetch } from '../../context/AuthContext'
+import { useAuth, secureFetch, API_BASE } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
 import { ManagerLayout } from './ManagerDashboard'
 
@@ -54,7 +54,7 @@ export default function ManagerUsers() {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch('/api/users', { headers })
+      const res = await fetch(`${API_BASE}/users`, { headers })
       const data = await res.json()
       setUsers(data.users || [])
     } catch { /* silent */ }
@@ -63,7 +63,7 @@ export default function ManagerUsers() {
   useEffect(() => { fetchUsers() }, [token])
 
   const viewUser = async (userId) => {
-    const res = await fetch(`/api/users/${userId}`, { headers })
+    const res = await fetch(`${API_BASE}/users/${userId}`, { headers })
     const data = await res.json()
     setSelected(data.user)
     setOrders(data.orders || [])
@@ -73,13 +73,13 @@ export default function ManagerUsers() {
   }
 
   const changeRole = async (userId, role) => {
-    await secureFetch(`/api/users/${userId}/role`, { method: 'PUT', headers, body: JSON.stringify({ role }) })
+    await secureFetch(`${API_BASE}/users/${userId}/role`, { method: 'PUT', headers, body: JSON.stringify({ role }) })
     fetchUsers()
     if (selected?._id === userId) viewUser(userId)
   }
 
   const deleteUser = async (userId) => {
-    await secureFetch(`/api/users/${userId}`, { method: 'DELETE', headers })
+    await secureFetch(`${API_BASE}/users/${userId}`, { method: 'DELETE', headers })
     setSelected(null)
     setDeleting(null)
     fetchUsers()
@@ -90,7 +90,7 @@ export default function ManagerUsers() {
     setEmailing(true)
     setEmailStatus('')
     try {
-      const res = await secureFetch(`/api/users/${userId}/email`, {
+      const res = await secureFetch(`${API_BASE}/users/${userId}/email`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ subject: emailSubject, message: emailMessage })

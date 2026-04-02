@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useAuth, secureFetch } from '../../context/AuthContext'
+import { useAuth, secureFetch, API_BASE } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
 import { ManagerLayout } from './ManagerDashboard'
 
@@ -39,7 +39,7 @@ export default function ManagerOrders() {
 
   const fetchOrders = async () => {
     try {
-      const res = await fetch('/api/orders/all', { headers })
+      const res = await fetch(`${API_BASE}/orders/all`, { headers })
       const data = await res.json()
       setOrders(data.orders || [])
     } catch { /* silent */ }
@@ -48,13 +48,13 @@ export default function ManagerOrders() {
   useEffect(() => { fetchOrders() }, [token])
 
   const updateStatus = async (orderId, status) => {
-    await secureFetch(`/api/orders/${orderId}/status`, { method: 'PUT', headers, body: JSON.stringify({ status }) })
+    await secureFetch(`${API_BASE}/orders/${orderId}/status`, { method: 'PUT', headers, body: JSON.stringify({ status }) })
     fetchOrders()
     if (selected?._id === orderId) setSelected(prev => ({ ...prev, status }))
   }
 
   const deleteOrder = async (id) => {
-    await secureFetch(`/api/orders/${id}`, { method: 'DELETE', headers })
+    await secureFetch(`${API_BASE}/orders/${id}`, { method: 'DELETE', headers })
     setSelected(null)
     setDeleting(null)
     fetchOrders()

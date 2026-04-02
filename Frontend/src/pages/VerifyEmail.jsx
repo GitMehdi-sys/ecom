@@ -12,7 +12,7 @@ export default function VerifyEmail() {
   const [status, setStatus] = useState('verifying')
 
   useEffect(() => {
-    fetch(`/api/auth/verify/${token}`)
+    fetch(`${import.meta.env.VITE_API_URL || '/api'}/auth/verify/${token}`)
       .then(res => setStatus(res.ok ? 'success' : 'error'))
       .catch(() => setStatus('error'))
   }, [token])
