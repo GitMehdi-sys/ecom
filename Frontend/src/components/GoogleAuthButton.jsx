@@ -1,24 +1,32 @@
 import { useEffect, useRef } from 'react'
+import { useLang } from '../context/LangContext'
 
 const GOOGLE_SCRIPT_ID = 'google-identity-services'
 
-function loadGoogleScript() {
-  return new Promise((resolve, reject) => {
-    if (window.google?.accounts?.id) {
-      resolve(window.google)
-      return
-    }
+function loadGoogleScript(locale) {
+  const scriptSrc = `https://accounts.google.com/gsi/client?hl=${encodeURIComponent(locale)}`
+  const existing = document.getElementById(GOOGLE_SCRIPT_ID)
 
-    const existing = document.getElementById(GOOGLE_SCRIPT_ID)
+  if (window.google?.accounts?.id && existing?.getAttribute('data-locale') === locale) {
+    return Promise.resolve(window.google)
+  }
+
+  return new Promise((resolve, reject) => {
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.google), { once: true })
-      existing.addEventListener('error', () => reject(new Error('Failed to load Google script.')), { once: true })
-      return
+      if (existing.getAttribute('src') !== scriptSrc) {
+        existing.remove()
+        delete window.google
+      } else {
+        existing.addEventListener('load', () => resolve(window.google), { once: true })
+        existing.addEventListener('error', () => reject(new Error('Failed to load Google script.')), { once: true })
+        return
+      }
     }
 
     const script = document.createElement('script')
     script.id = GOOGLE_SCRIPT_ID
-    script.src = 'https://accounts.google.com/gsi/client'
+    script.src = scriptSrc
+    script.setAttribute('data-locale', locale)
     script.async = true
     script.defer = true
     script.onload = () => resolve(window.google)
@@ -30,13 +38,15 @@ function loadGoogleScript() {
 export default function GoogleAuthButton({ text = 'signin_with', onSuccess, onError, disabled = false }) {
   const buttonRef = useRef(null)
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const { lang } = useLang()
+  const locale = lang === 'it' ? 'it' : 'en'
 
   useEffect(() => {
     let cancelled = false
 
     if (!clientId || !buttonRef.current) return undefined
 
-    loadGoogleScript()
+    loadGoogleScript(locale)
       .then((google) => {
         if (cancelled || !buttonRef.current || !google?.accounts?.id) return
         buttonRef.current.innerHTML = ''
@@ -50,6 +60,7 @@ export default function GoogleAuthButton({ text = 'signin_with', onSuccess, onEr
           shape: 'pill',
           size: 'large',
           text,
+          locale,
           width: buttonRef.current.offsetWidth || 320,
           logo_alignment: 'left',
         })
@@ -61,7 +72,7 @@ export default function GoogleAuthButton({ text = 'signin_with', onSuccess, onEr
     return () => {
       cancelled = true
     }
-  }, [clientId, onError, onSuccess, text])
+  }, [clientId, locale, onError, onSuccess, text])
 
   if (!clientId) return null
 

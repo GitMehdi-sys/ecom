@@ -42,17 +42,17 @@ function AnimatedRoutes() {
 
         {/* Auth-protected routes */}
         <Route path="/profile" element={<ProtectedRoute><PageWrapper><Profile /></PageWrapper></ProtectedRoute>} />
-        <Route path="/checkout" element={<PageWrapper><Checkout /></PageWrapper>} />
+        <Route path="/checkout" element={<ProtectedRoute><PageWrapper><Checkout /></PageWrapper></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><PageWrapper><Notifications /></PageWrapper></ProtectedRoute>} />
 
-        {/* Manager public routes */}
-        <Route path="/admin" element={<Navigate to="/manager" replace />} />
-        <Route path="/dashboard" element={<Navigate to="/manager" replace />} />
-        <Route path="/manager" element={<PageWrapper><ManagerDashboard /></PageWrapper>} />
-        <Route path="/manager/products" element={<PageWrapper><ManagerProducts /></PageWrapper>} />
-        <Route path="/manager/categories" element={<PageWrapper><ManagerCategories /></PageWrapper>} />
-        <Route path="/manager/orders" element={<PageWrapper><ManagerOrders /></PageWrapper>} />
-        <Route path="/manager/users" element={<PageWrapper><ManagerUsers /></PageWrapper>} />
+        {/* Manager protected routes */}
+        <Route path="/admin" element={<ProtectedRoute requireManager><Navigate to="/manager" replace /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute requireManager><Navigate to="/manager" replace /></ProtectedRoute>} />
+        <Route path="/manager" element={<ProtectedRoute requireManager><PageWrapper><ManagerDashboard /></PageWrapper></ProtectedRoute>} />
+        <Route path="/manager/products" element={<ProtectedRoute requireManager><PageWrapper><ManagerProducts /></PageWrapper></ProtectedRoute>} />
+        <Route path="/manager/categories" element={<ProtectedRoute requireManager><PageWrapper><ManagerCategories /></PageWrapper></ProtectedRoute>} />
+        <Route path="/manager/orders" element={<ProtectedRoute requireManager><PageWrapper><ManagerOrders /></PageWrapper></ProtectedRoute>} />
+        <Route path="/manager/users" element={<ProtectedRoute requireManager><PageWrapper><ManagerUsers /></PageWrapper></ProtectedRoute>} />
 
         {/* 404 */}
         <Route path="*" element={<PageWrapper><NotFound /></PageWrapper>} />

@@ -196,7 +196,10 @@ router.get('/admin/all', auth, manager, async (req, res) => {
 // ─── GET SINGLE PRODUCT (Public) ──────────────────────
 router.get('/:id', async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(req.params.id).populate(
+      'suggestedProducts',
+      'name nameIt description descriptionIt price discountPercentage imageUrl badge category stock colors'
+    );
     if (!product) {
       return res.status(404).json({ message: 'Product not found.' });
     }

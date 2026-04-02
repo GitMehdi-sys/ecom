@@ -10,7 +10,7 @@ import { colorName, isLightColor, COLOR_MAP } from '../utils/colors'
 
 export default function ProductDetail() {
   const { id } = useParams()
-  const { t, lang } = useLang()
+  const { lang } = useLang()
   const { addToCart } = useCart()
   const { categories } = useCategories()
   const navigate = useNavigate()
@@ -44,8 +44,10 @@ export default function ProductDetail() {
         const p = data.product
         setProduct(p)
         setLoading(false)
-        // fetch suggested in parallel immediately after we have the category
-        if (p?.category) {
+        if (p?.suggestedProducts?.length) {
+          setSuggested(p.suggestedProducts.filter(Boolean).slice(0, 4))
+        } else if (p?.category) {
+          // Fallback for products without explicit suggestions
           fetch(`/api/products?cat=${p.category}`, { signal: controller.signal })
             .then(r => r.json())
             .then(d => {
@@ -124,16 +126,18 @@ export default function ProductDetail() {
   const handleAddSuggested = (e, p) => {
     e.stopPropagation()
     e.preventDefault()
+    const productId = p?._id || p?.id
+    if (!productId) return
     
     // Force user to choose a color on the details page if colors exist
     if (p.colors?.length > 0) {
-      navigate(`/products/${p._id || p.id}`)
+      navigate(`/products/${productId}`)
       return
     }
 
-    const q = sugQty[p._id] || 1
-    addToCart({ id: p._id, name: lang === 'it' ? p.nameIt : p.name, price: p.price, imageUrl: p.imageUrl, discountPercentage: p.discountPercentage, qty: q })
-    setAddedSugId(p._id)
+    const q = sugQty[productId] || 1
+    addToCart({ id: productId, name: lang === 'it' ? p.nameIt : p.name, price: p.price, imageUrl: p.imageUrl, discountPercentage: p.discountPercentage, qty: q })
+    setAddedSugId(productId)
     setTimeout(() => setAddedSugId(null), 1500)
   }
 
@@ -499,13 +503,14 @@ export default function ProductDetail() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {suggested.map(p => {
+                const productId = p?._id || p?.id
                 const disc = p.discountPercentage > 0
                 const final = disc ? (p.price * (1 - p.discountPercentage / 100)).toFixed(2) : p.price.toFixed(2)
-                const isAdded = addedSugId === p._id
+                const isAdded = addedSugId === productId
                 return (
-                  <div key={p._id || p.id}
+                  <div key={productId}
                     className="group bg-white rounded-xl overflow-hidden border border-[#e5e7eb] hover:border-[#d1d5db] hover:shadow-md transition-all duration-300 flex flex-col cursor-pointer"
-                    onClick={() => navigate(`/products/${p._id || p.id}`)}>
+                    onClick={() => productId && navigate(`/products/${productId}`)}>
 
                     <div className="relative bg-white aspect-square overflow-hidden">
                       <img src={p.imageUrl} alt={lang === 'it' ? p.nameIt : p.name}
@@ -541,19 +546,19 @@ export default function ProductDetail() {
                               €{final}
                             </span>
                           </div>
-                          <button onClick={e => { e.stopPropagation(); navigate(`/products/${p._id || p.id}`) }}
+                          <button onClick={e => { e.stopPropagation(); productId && navigate(`/products/${productId}`) }}
                             className="px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-widest rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] text-[#6b7280] hover:border-[#67c728]/40 hover:text-[#67c728] transition-all">
                             {lang === 'it' ? 'Dettagli' : 'Details'}
                           </button>
                         </div>
                         <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center rounded-lg border border-[#e5e7eb] overflow-hidden">
-                            <button onClick={() => setSugQty(prev => ({ ...prev, [p._id]: Math.max(1, (prev[p._id] || 1) - 1) }))}
+                            <button onClick={() => setSugQty(prev => ({ ...prev, [productId]: Math.max(1, (prev[productId] || 1) - 1) }))}
                               className="w-7 h-7 flex items-center justify-center text-[#6b7280] hover:bg-[#f5f5f5] transition-colors">
                               <span className="material-symbols-outlined text-[13px]">remove</span>
                             </button>
-                            <span className="w-7 text-center text-[11px] font-bold border-x border-[#e5e7eb]">{sugQty[p._id] || 1}</span>
-                            <button onClick={() => setSugQty(prev => ({ ...prev, [p._id]: Math.min(p.stock || 99, (prev[p._id] || 1) + 1) }))}
+                            <span className="w-7 text-center text-[11px] font-bold border-x border-[#e5e7eb]">{sugQty[productId] || 1}</span>
+                            <button onClick={() => setSugQty(prev => ({ ...prev, [productId]: Math.min(p.stock || 99, (prev[productId] || 1) + 1) }))}
                               className="w-7 h-7 flex items-center justify-center text-[#6b7280] hover:bg-[#f5f5f5] transition-colors">
                               <span className="material-symbols-outlined text-[13px]">add</span>
                             </button>

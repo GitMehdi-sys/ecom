@@ -4,7 +4,7 @@ import { useAuth, secureFetch } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
 import { ManagerLayout, ConfirmModal } from './ManagerDashboard'
 import { useCategories } from '../../context/CategoryContext'
-import { COLOR_MAP, colorName, isLightColor } from '../../utils/colors'
+import { COLOR_MAP, isLightColor } from '../../utils/colors'
 
 const SPRING = '#6db33f'
 const SPRING_DARK = '#4a7c2f'
@@ -95,7 +95,7 @@ const ProductForm = ({
   uploading, uploadingIdx, uploadError,
   mainFileRef, galleryFileRef, videoFileRef,
   handleMainImage, handleGalleryImage, handleVideoUpload, removeGalleryImage, lang,
-  categories, openSuggestedModal
+  categories, openSuggestedModal, availableProducts, removeSuggestedProduct
 }) => {
   const badges = getBadgeOptions(lang);
   const safeForm = { ...EMPTY, ...form }
@@ -717,6 +717,8 @@ export default function ManagerProducts() {
             lang={lang}
             categories={categories}
             openSuggestedModal={openSuggestedModal}
+            availableProducts={availableProducts}
+            removeSuggestedProduct={removeSuggestedProduct}
           />
         </div>
       )}
