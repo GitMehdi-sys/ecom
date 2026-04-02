@@ -27,6 +27,35 @@ const generateToken = (user) => {
   });
 };
 
+const serializeUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  isVerified: user.isVerified,
+  authProvider: user.authProvider || 'local',
+  avatar: user.avatar || '',
+});
+
+const sanitizeName = (name = '') =>
+  name.trim().replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#x27;' }[c]));
+
+const verifyGoogleToken = async (idToken) => {
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!res.ok) {
+    throw new Error('Invalid Google token.');
+  }
+  const payload = await res.json();
+  const allowedAudiences = [process.env.GOOGLE_CLIENT_ID, process.env.VITE_GOOGLE_CLIENT_ID].filter(Boolean);
+  if (allowedAudiences.length > 0 && !allowedAudiences.includes(payload.aud)) {
+    throw new Error('Google token audience mismatch.');
+  }
+  if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com') {
+    throw new Error('Invalid Google issuer.');
+  }
+  return payload;
+};
+
 // ─── REGISTER ─────────────────────────────────────────
 router.post('/register', authLimiter, async (req, res) => {
   try {
@@ -44,7 +73,7 @@ router.post('/register', authLimiter, async (req, res) => {
     }
 
     // Sanitize name to prevent XSS in email templates
-    const safeName = name.trim().replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#x27;' }[c]));
+    const safeName = sanitizeName(name);
 
     // Check if user exists
     const existingUser = await User.findOne({ email: email.toLowerCase() });
@@ -99,13 +128,7 @@ router.post('/register', authLimiter, async (req, res) => {
 
     res.status(201).json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        isVerified: user.isVerified,
-      },
+      user: serializeUser(user),
     });
   } catch (error) {
     console.error('Register error:', error);
@@ -137,6 +160,9 @@ router.post('/login', authLimiter, async (req, res) => {
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
+    if (!user.password) {
+      return res.status(400).json({ message: 'This account uses Google sign-in. Please continue with Google.' });
+    }
 
     // Check password
     const isMatch = await user.comparePassword(password);
@@ -148,13 +174,7 @@ router.post('/login', authLimiter, async (req, res) => {
 
     res.json({
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        isVerified: user.isVerified,
-      },
+      user: serializeUser(user),
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -166,15 +186,75 @@ router.post('/login', authLimiter, async (req, res) => {
   }
 });
 
+// Google Sign-In
+router.post('/google', authLimiter, async (req, res) => {
+  try {
+    const { credential } = req.body;
+    if (!credential) {
+      return res.status(400).json({ message: 'Google credential is required.' });
+    }
+    if (!process.env.GOOGLE_CLIENT_ID && !process.env.VITE_GOOGLE_CLIENT_ID) {
+      return res.status(500).json({ message: 'Google sign-in is not configured on the server.' });
+    }
+
+    const googleUser = await verifyGoogleToken(credential);
+    if (!googleUser.email || googleUser.email_verified !== 'true') {
+      return res.status(400).json({ message: 'Google account email is not verified.' });
+    }
+
+    const email = googleUser.email.toLowerCase();
+    const safeName = sanitizeName(googleUser.name || email.split('@')[0]);
+    const avatar = googleUser.picture || '';
+    let user = await User.findOne({
+      $or: [
+        { email },
+        { googleId: googleUser.sub },
+      ],
+    });
+    const isNewUser = !user;
+
+    if (!user) {
+      user = await User.create({
+        name: safeName,
+        email,
+        googleId: googleUser.sub,
+        avatar,
+        authProvider: 'google',
+        isVerified: true,
+      });
+
+      notifyManagers({
+        type: 'new_user',
+        title: 'New Google User Registration',
+        message: `A new user has registered with Google: ${safeName} (${email})`,
+      }).catch(() => {});
+    } else {
+      let changed = false;
+      if (user.googleId !== googleUser.sub) { user.googleId = googleUser.sub; changed = true; }
+      if (user.authProvider !== 'google') { user.authProvider = 'google'; changed = true; }
+      if (user.avatar !== avatar) { user.avatar = avatar; changed = true; }
+      if (safeName && user.name !== safeName) { user.name = safeName; changed = true; }
+      if (!user.isVerified) { user.isVerified = true; changed = true; }
+      if (changed) await user.save();
+    }
+
+    const token = generateToken(user);
+    res.json({
+      token,
+      user: serializeUser(user),
+      isNewUser,
+    });
+  } catch (error) {
+    console.error('Google login error:', error);
+    res.status(400).json({ message: error.message || 'Google sign-in failed.' });
+  }
+});
+
 // ─── GET CURRENT USER ─────────────────────────────────
 router.get('/me', auth, async (req, res) => {
   res.json({
     user: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      role: req.user.role,
-      isVerified: req.user.isVerified,
+      ...serializeUser(req.user),
       createdAt: req.user.createdAt,
     },
   });

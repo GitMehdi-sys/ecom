@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth, secureFetch } from '../../context/AuthContext'
 import { useLang } from '../../context/LangContext'
 import { ManagerLayout, ConfirmModal } from './ManagerDashboard'
@@ -582,6 +583,79 @@ export default function ManagerProducts() {
     }
   }
 
+  const suggestedProductsModal = showSuggestedModal && typeof document !== 'undefined'
+    ? createPortal(
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden shadow-xl">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-800">
+                {lang === 'it' ? 'Gestisci Prodotti Suggeriti' : 'Manage Suggested Products'}
+              </h3>
+              <button
+                onClick={() => setShowSuggestedModal(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 transition-colors"
+              >
+                <span className="material-symbols-outlined text-slate-400">close</span>
+              </button>
+            </div>
+            
+            <div className="p-6 max-h-96 overflow-y-auto">
+              <div className="space-y-3">
+                {availableProducts
+                  .filter(p => p._id !== editing)
+                  .map(product => {
+                    const isSelected = form.suggestedProducts.includes(product._id)
+                    return (
+                      <div
+                        key={product._id}
+                        className={`flex items-center gap-4 p-3 rounded-xl border transition-all cursor-pointer ${
+                          isSelected 
+                            ? 'border-green-200 bg-green-50' 
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                        onClick={() => isSelected ? removeSuggestedProduct(product._id) : addSuggestedProduct(product._id)}
+                      >
+                        <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                          <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-slate-800 truncate">
+                            {lang === 'it' ? product.nameIt : product.name}
+                          </p>
+                          <p className="text-sm text-slate-500">{product.category}</p>
+                        </div>
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                          isSelected ? 'bg-green-500 text-white' : 'border-2 border-slate-300'
+                        }`}>
+                          {isSelected && <span className="material-symbols-outlined text-sm">check</span>}
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
+            </div>
+            
+            <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+              <button
+                onClick={() => setShowSuggestedModal(false)}
+                className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                {lang === 'it' ? 'Annulla' : 'Cancel'}
+              </button>
+              <button
+                onClick={saveSuggestedProducts}
+                className="px-6 py-2 rounded-lg text-white font-medium"
+                style={{ background: SPRING }}
+              >
+                {lang === 'it' ? 'Salva' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )
+    : null
+
   return (
     <ManagerLayout title={lang === 'it' ? 'Prodotti' : 'Products'}>
       {/* Header row */}
@@ -812,76 +886,7 @@ export default function ManagerProducts() {
         message={lang === 'it' ? 'Sei sicuro di voler eliminare questo prodotto?' : 'Are you sure you want to delete this product?'}
       />
 
-      {/* Suggested Products Modal */}
-      {showSuggestedModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden shadow-xl">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-800">
-                {lang === 'it' ? 'Gestisci Prodotti Suggeriti' : 'Manage Suggested Products'}
-              </h3>
-              <button
-                onClick={() => setShowSuggestedModal(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-slate-100 transition-colors"
-              >
-                <span className="material-symbols-outlined text-slate-400">close</span>
-              </button>
-            </div>
-            
-            <div className="p-6 max-h-96 overflow-y-auto">
-              <div className="space-y-3">
-                {availableProducts
-                  .filter(p => p._id !== editing)
-                  .map(product => {
-                    const isSelected = form.suggestedProducts.includes(product._id)
-                    return (
-                      <div
-                        key={product._id}
-                        className={`flex items-center gap-4 p-3 rounded-xl border transition-all cursor-pointer ${
-                          isSelected 
-                            ? 'border-green-200 bg-green-50' 
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                        onClick={() => isSelected ? removeSuggestedProduct(product._id) : addSuggestedProduct(product._id)}
-                      >
-                        <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                          <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-slate-800 truncate">
-                            {lang === 'it' ? product.nameIt : product.name}
-                          </p>
-                          <p className="text-sm text-slate-500">{product.category}</p>
-                        </div>
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                          isSelected ? 'bg-green-500 text-white' : 'border-2 border-slate-300'
-                        }`}>
-                          {isSelected && <span className="material-symbols-outlined text-sm">check</span>}
-                        </div>
-                      </div>
-                    )
-                  })}
-              </div>
-            </div>
-            
-            <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
-              <button
-                onClick={() => setShowSuggestedModal(false)}
-                className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                {lang === 'it' ? 'Annulla' : 'Cancel'}
-              </button>
-              <button
-                onClick={saveSuggestedProducts}
-                className="px-6 py-2 rounded-lg text-white font-medium"
-                style={{ background: SPRING }}
-              >
-                {lang === 'it' ? 'Salva' : 'Save'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {suggestedProductsModal}
     </ManagerLayout>
   )
 }

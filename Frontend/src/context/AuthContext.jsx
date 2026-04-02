@@ -80,6 +80,34 @@ export function AuthProvider({ children }) {
     return data
   }
 
+  const loginWithGoogle = async (credential) => {
+    let res
+    try {
+      res = await secureFetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential }),
+        signal: AbortSignal.timeout(10000),
+      })
+    } catch (err) {
+      if (err.name === 'TimeoutError') {
+        throw new Error('Request timed out. Check your internet connection and try again.')
+      }
+      throw new Error('Cannot reach server. Check your connection and ensure the backend is running.')
+    }
+    const text = await res.text()
+    if (!text) throw new Error('Empty response from server.')
+    let data
+    try { data = JSON.parse(text) } catch { throw new Error('Invalid response from server.') }
+    if (!res.ok) {
+      throw new Error(data.message || 'Google sign-in failed')
+    }
+    localStorage.setItem('demo_token', data.token)
+    setToken(data.token)
+    setUser(data.user)
+    return data
+  }
+
   const register = async (name, email, password) => {
     let res
     try {
@@ -124,7 +152,7 @@ export function AuthProvider({ children }) {
   const isManager = user?.role === 'manager'
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, updateUser, isManager, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, token, loading, login, loginWithGoogle, register, logout, updateUser, isManager, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   )

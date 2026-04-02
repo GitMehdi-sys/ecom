@@ -88,6 +88,7 @@ export default function Profile() {
   const [profileMsg, setProfileMsg] = useState('')
   const [orders, setOrders] = useState([])
   const [stats, setStats] = useState({ totalOrders: 0, totalSpent: 0 })
+  const isGoogleAccount = user?.authProvider === 'google'
 
   useEffect(() => {
     if (!isAuthenticated) { navigate('/login'); return }
@@ -164,7 +165,6 @@ export default function Profile() {
       <div className="flex items-center gap-1">
         {steps.map((s, i) => {
           const done = !cancelled && i <= currentIdx
-          const active = !cancelled && i === currentIdx
           return (
             <div key={s.key} className="flex items-center">
               <div className={`relative flex flex-col items-center gap-1 group`}>
@@ -230,9 +230,17 @@ export default function Profile() {
               <div className="absolute top-0 right-0 w-40 h-40 bg-[#67c728]/05 rounded-full -mr-20 -mt-20 pointer-events-none" />
               <div className="flex flex-col items-center text-center">
                 <div className="relative mb-5">
-                  <div className="w-24 h-24 rounded-full precision-gradient flex items-center justify-center text-white text-3xl font-bold glow-sm" style={{ fontFamily: 'Space Grotesk' }}>
-                    {user?.name?.charAt(0)}
-                  </div>
+                  {user?.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user?.name || 'User avatar'}
+                      className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full precision-gradient flex items-center justify-center text-white text-3xl font-bold glow-sm" style={{ fontFamily: 'Space Grotesk' }}>
+                      {user?.name?.charAt(0)}
+                    </div>
+                  )}
                   <div className="absolute bottom-1 right-1 bg-[#67c728] w-6 h-6 rounded-full border-2 border-white flex items-center justify-center">
                     <span className="material-symbols-outlined text-white text-[14px]">verified</span>
                   </div>
@@ -242,6 +250,17 @@ export default function Profile() {
                 <span className={`chip mb-6 ${user?.role === 'manager' ? 'bg-orange-500/15 text-orange-400 border border-orange-500/25' : 'chip-blue'}`}>
                   {user?.role}
                 </span>
+                {isGoogleAccount && (
+                  <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#4e9b1e]/15 bg-[#4e9b1e]/05 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#4e9b1e]">
+                    <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.4 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3 .8 3.7 1.4l2.5-2.4C16.6 3.1 14.5 2 12 2 6.9 2 2.8 6.1 2.8 11.2S6.9 20.4 12 20.4c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.2H12z"/>
+                      <path fill="#34A853" d="M2.8 16.5l3.1-2.4c.8 2.1 2.8 3.6 6.1 3.6 3.9 0 5.2-2.4 5.4-3.6h3.5v2.3c-1.8 2.4-4.9 4-8.9 4-3.9 0-7.2-1.5-9.2-3.9z"/>
+                      <path fill="#4A90E2" d="M20.9 7.6l-3.5 2.6c-.9-.9-2.2-1.6-5.4-1.6-3.4 0-5.5 1.8-6.3 4l-3.2-2.5C4.5 5.3 7.9 2 12 2c3.8 0 6.2 1.4 8.1 3.2l.8 2.4z"/>
+                      <path fill="#FBBC05" d="M2.8 7.9l3.2 2.5c.7-2.1 2.8-4 6-4 2.3 0 3.8.8 4.7 1.7l3.4-2.6C18.2 3.6 15.8 2 12 2 7.9 2 4.5 4.7 2.8 7.9z"/>
+                    </svg>
+                    {lang === 'it' ? 'Accesso con Google' : 'Signed in with Google'}
+                  </span>
+                )}
                 <div className="w-full space-y-3">
                   <button onClick={openEdit} className="btn-primary w-full py-3 text-[11px] font-bold uppercase tracking-widest rounded-xl flex items-center justify-center gap-2">
                     <span className="material-symbols-outlined text-[16px]">manage_accounts</span>
@@ -401,42 +420,47 @@ export default function Profile() {
                 <div className="flex-1 h-px bg-[#4e9b1e]/08" />
               </div>
 
-              {/* Password section */}
-              <div className="space-y-3">
-                <p className="text-[10px] text-slate-400">
-                  {lang === 'it' ? 'Lascia vuoto per non modificare la password.' : 'Leave blank to keep your current password.'}
-                </p>
-                {/* Current password */}
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-slate-400">lock</span>
-                  <input
-                    value={currentPassword}
-                    onChange={e => setCurrentPassword(e.target.value)}
-                    type={showCurrent ? 'text' : 'password'}
-                    placeholder={lang === 'it' ? 'Password attuale' : 'Current password'}
-                    className="w-full pl-9 pr-10 py-3 rounded-xl text-sm font-medium text-[#1b1c1c] bg-[#4e9b1e]/04 border border-[#4e9b1e]/10 focus:border-[#8ad955] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8ad955]/15 transition-all placeholder:text-slate-400"
-                  />
-                  <button type="button" onClick={() => setShowCurrent(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                    <span className="material-symbols-outlined text-[16px]">{showCurrent ? 'visibility_off' : 'visibility'}</span>
-                  </button>
+              {!isGoogleAccount ? (
+                <div className="space-y-3">
+                  <p className="text-[10px] text-slate-400">
+                    {lang === 'it' ? 'Lascia vuoto per non modificare la password.' : 'Leave blank to keep your current password.'}
+                  </p>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-slate-400">lock</span>
+                    <input
+                      value={currentPassword}
+                      onChange={e => setCurrentPassword(e.target.value)}
+                      type={showCurrent ? 'text' : 'password'}
+                      placeholder={lang === 'it' ? 'Password attuale' : 'Current password'}
+                      className="w-full pl-9 pr-10 py-3 rounded-xl text-sm font-medium text-[#1b1c1c] bg-[#4e9b1e]/04 border border-[#4e9b1e]/10 focus:border-[#8ad955] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8ad955]/15 transition-all placeholder:text-slate-400"
+                    />
+                    <button type="button" onClick={() => setShowCurrent(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                      <span className="material-symbols-outlined text-[16px]">{showCurrent ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-slate-400">lock_open</span>
+                    <input
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      type={showNew ? 'text' : 'password'}
+                      placeholder={lang === 'it' ? 'Nuova password (min. 8 caratteri)' : 'New password (min. 8 chars)'}
+                      className="w-full pl-9 pr-10 py-3 rounded-xl text-sm font-medium text-[#1b1c1c] bg-[#4e9b1e]/04 border border-[#4e9b1e]/10 focus:border-[#8ad955] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8ad955]/15 transition-all placeholder:text-slate-400"
+                    />
+                    <button type="button" onClick={() => setShowNew(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                      <span className="material-symbols-outlined text-[16px]">{showNew ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                  </div>
                 </div>
-                {/* New password */}
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 material-symbols-outlined text-[16px] text-slate-400">lock_open</span>
-                  <input
-                    value={newPassword}
-                    onChange={e => setNewPassword(e.target.value)}
-                    type={showNew ? 'text' : 'password'}
-                    placeholder={lang === 'it' ? 'Nuova password (min. 8 caratteri)' : 'New password (min. 8 chars)'}
-                    className="w-full pl-9 pr-10 py-3 rounded-xl text-sm font-medium text-[#1b1c1c] bg-[#4e9b1e]/04 border border-[#4e9b1e]/10 focus:border-[#8ad955] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8ad955]/15 transition-all placeholder:text-slate-400"
-                  />
-                  <button type="button" onClick={() => setShowNew(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                    <span className="material-symbols-outlined text-[16px]">{showNew ? 'visibility_off' : 'visibility'}</span>
-                  </button>
+              ) : (
+                <div className="rounded-xl border border-[#4e9b1e]/10 bg-[#4e9b1e]/04 px-4 py-3 text-sm text-slate-500">
+                  {lang === 'it'
+                    ? 'Questo account usa Google Sign-In. La password viene gestita dal tuo account Google.'
+                    : 'This account uses Google Sign-In. Your password is managed by your Google account.'}
                 </div>
-              </div>
+              )}
 
               {/* Error */}
               {profileMsg && (

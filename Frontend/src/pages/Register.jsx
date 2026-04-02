@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLang } from '../context/LangContext'
 import { useAuth } from '../context/AuthContext'
+import GoogleAuthButton from '../components/GoogleAuthButton'
 
 const SPRING = '#6db33f'
 const SPRING_DARK = '#4a7c2f'
@@ -9,7 +10,7 @@ const SPRING_LIGHT = '#8bc34a'
 
 export default function Register() {
   const { lang, setLang } = useLang()
-  const { register: registerUser } = useAuth()
+  const { register: registerUser, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [error, setError] = useState('')
@@ -37,6 +38,23 @@ export default function Register() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleGoogleSuccess = async (response) => {
+    setError('')
+    setLoading(true)
+    try {
+      await loginWithGoogle(response.credential)
+      navigate('/profile')
+    } catch (err) {
+      setError(err.message || (lang === 'it' ? 'Registrazione Google fallita.' : 'Google sign-up failed.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogleError = () => {
+    setError(lang === 'it' ? 'Impossibile inizializzare Google Sign-In.' : 'Could not initialize Google Sign-In.')
   }
 
   const inputStyle = {
@@ -197,6 +215,21 @@ export default function Register() {
                 )}
               </button>
             </form>
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-slate-400">
+                {lang === 'it' ? 'oppure' : 'or'}
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <GoogleAuthButton
+              text="signup_with"
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              disabled={loading}
+            />
 
             <p className="text-center text-sm text-slate-600 mt-8">
               {lang === 'it' ? 'Hai già un account? ' : 'Already have an account? '}

@@ -83,7 +83,15 @@ router.put('/', auth, async (req, res) => {
     }
 
     res.json({
-      user: { id: user._id, name: user.name, email: user.email, role: user.role, isVerified: user.isVerified },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isVerified: user.isVerified,
+        authProvider: user.authProvider || 'local',
+        avatar: user.avatar || '',
+      },
       message: 'Profile updated successfully.',
     });
   } catch (error) {

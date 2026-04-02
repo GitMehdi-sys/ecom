@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLang } from '../context/LangContext'
 import { useAuth } from '../context/AuthContext'
+import GoogleAuthButton from '../components/GoogleAuthButton'
 
 const SPRING = '#6db33f'
 const SPRING_DARK = '#4a7c2f'
@@ -9,7 +10,7 @@ const SPRING_LIGHT = '#8bc34a'
 
 export default function Login() {
   const { lang, setLang } = useLang()
-  const { login } = useAuth()
+  const { login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirectTo = searchParams.get('redirect')
@@ -34,7 +35,7 @@ export default function Login() {
     setLoading(true)
     try {
       const data = await login(email, password)
-      navigate(redirectTo && /^\/[a-zA-Z0-9\-\/]*$/.test(`/${redirectTo}`) ? `/${redirectTo}` : (data.user.role === 'manager' ? '/manager' : '/profile'))
+      navigate(redirectTo && /^\/[a-zA-Z0-9/-]*$/.test(`/${redirectTo}`) ? `/${redirectTo}` : (data.user.role === 'manager' ? '/manager' : '/profile'))
     } catch (err) {
       const msg = err.message || ''
       if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('network') || msg.toLowerCase().includes('load')) {
@@ -45,6 +46,24 @@ export default function Login() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleGoogleSuccess = async (response) => {
+    if (cloudflareChecking) return
+    setError('')
+    setLoading(true)
+    try {
+      const data = await loginWithGoogle(response.credential)
+      navigate(redirectTo && /^\/[a-zA-Z0-9/-]*$/.test(`/${redirectTo}`) ? `/${redirectTo}` : (data.user.role === 'manager' ? '/manager' : '/profile'))
+    } catch (err) {
+      setError(err.message || (lang === 'it' ? 'Accesso Google fallito.' : 'Google sign-in failed.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogleError = () => {
+    setError(lang === 'it' ? 'Impossibile inizializzare Google Sign-In.' : 'Could not initialize Google Sign-In.')
   }
 
   const inputStyle = {
@@ -247,6 +266,21 @@ export default function Login() {
                   )}
                 </button>
               </form>
+
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-slate-400">
+                  {lang === 'it' ? 'oppure' : 'or'}
+                </span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+
+              <GoogleAuthButton
+                text="signin_with"
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                disabled={loading || cloudflareChecking}
+              />
 
               <p className="text-center text-sm text-slate-600 mt-8">
                 {lang === 'it' ? 'Non hai un account? ' : "Don't have an account? "}
