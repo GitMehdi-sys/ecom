@@ -94,10 +94,11 @@ const ProductForm = ({
   uploading, uploadingIdx, uploadError,
   mainFileRef, galleryFileRef, videoFileRef,
   handleMainImage, handleGalleryImage, handleVideoUpload, removeGalleryImage, lang,
-  categories
+  categories, openSuggestedModal
 }) => {
   const badges = getBadgeOptions(lang);
-  
+  const safeForm = { ...EMPTY, ...form }
+
   return (
     <form onSubmit={onSubmit} className="animate-in fade-in duration-500">
       <div className="space-y-8">
@@ -119,7 +120,7 @@ const ProductForm = ({
                 {lang === 'it' ? 'Immagine principale *' : 'Main image *'}
               </p>
               <UploadSlot
-                src={form.imageUrl}
+                src={safeForm.imageUrl}
                 isLoading={uploading && uploadingIdx === null}
                 onClick={() => mainFileRef.current.click()}
                 label={lang === 'it' ? 'Clicca per caricare' : 'Click to upload'}
@@ -142,7 +143,7 @@ const ProductForm = ({
                     {lang === 'it' ? 'O URL esterno (https://...):' : 'Or external URL (https://...):'}
                   </label>
                   <input
-                    value={form.imageUrl.startsWith('data:') ? '' : form.imageUrl}
+                    value={safeForm.imageUrl?.toString().startsWith('data:') ? '' : safeForm.imageUrl || ''}
                     onChange={e => setForm({ ...form, imageUrl: e.target.value })}
                     placeholder="https://example.com/image.jpg"
                     className={inputCls}
@@ -207,7 +208,7 @@ const ProductForm = ({
             {[{ label: 'Name (EN)', key: 'name' }, { label: 'Name (IT)', key: 'nameIt' }].map(f => (
               <div key={f.key}>
                 <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">{f.label}</label>
-                <input value={form[f.key]} onChange={e => setForm({ ...form, [f.key]: e.target.value })} required className={inputCls} />
+                <input value={safeForm[f.key] || ''} onChange={e => setForm({ ...form, [f.key]: e.target.value })} required className={inputCls} />
               </div>
             ))}
           </div>
@@ -354,7 +355,7 @@ const ProductForm = ({
                 ? 'Seleziona prodotti correlati da mostrare come suggerimenti per questo prodotto.' 
                 : 'Select related products to show as suggestions for this product.'}
             </p>
-            {editing && (
+            {editing && openSuggestedModal && (
               <button
                 type="button"
                 onClick={openSuggestedModal}
@@ -508,9 +509,10 @@ export default function ManagerProducts() {
         stock: parseInt(form.stock) || 0,
         discountPercentage: parseInt(form.discountPercentage) || 0,
         warrantyMonths: parseInt(form.warrantyMonths) || 0,
-        images: form.images.filter(Boolean),
+        images: (form.images || []).filter(Boolean),
         videoUrl: form.videoUrl || '',
         colors: form.colors || [],
+        suggestedProducts: form.suggestedProducts || []
       }
       if (!body.badge) delete body.badge
       const res = editing
@@ -640,6 +642,7 @@ export default function ManagerProducts() {
             removeGalleryImage={removeGalleryImage}
             lang={lang}
             categories={categories}
+            openSuggestedModal={openSuggestedModal}
           />
         </div>
       )}
